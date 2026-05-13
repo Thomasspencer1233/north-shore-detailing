@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin — North Shore Detailing</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@400;600;700;800;900&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --gold:  #B89414;
+      --gold-light: #D4AE30;
+      --black: #0A0A0A;
+      --s1:    #111111;
+      --s2:    #1A1A1A;
+      --s3:    #252525;
+      --white: #FFFFFF;
+      --muted: rgba(255,255,255,0.5);
+      --err:   #e05252;
+      --green: #3dba6e;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { background: var(--black); color: var(--white); font-family: 'Inter', sans-serif; overflow-x: hidden; }
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: var(--black); }
+    ::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 99px; }
+
+    /* ── LOGIN SCREEN ── */
+    #login-screen {
+      position: fixed; inset: 0; z-index: 9999;
+      background: var(--black);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .login-box {
+      background: var(--s1); border: 1px solid rgba(184,148,20,0.2);
+      padding: 56px 48px; width: 100%; max-width: 420px;
+      position: relative;
+    }
+    .login-box::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    }
+    .login-logo { margin-bottom: 32px; }
+    .login-logo img { height: 48px; width: auto; }
+    .login-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 40px; letter-spacing: 0.04em; margin-bottom: 8px;
+    }
+    .login-sub { font-size: 14px; color: var(--muted); margin-bottom: 36px; }
+    .login-field { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+    .login-field label {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.22em;
+      text-transform: uppercase; color: var(--muted);
+    }
+    .login-field input {
+      background: var(--s2); border: 1.5px solid rgba(255,255,255,0.08);
+      color: var(--white); font-family: 'Inter', sans-serif;
+      font-size: 15px; padding: 13px 16px; outline: none;
+      transition: border-color 0.25s ease;
+    }
+    .login-field input:focus { border-color: var(--gold); }
+    .login-err {
+      font-size: 13px; color: var(--err); margin-bottom: 16px; display: none;
+    }
+    .login-btn {
+      width: 100%; padding: 16px;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 22px; letter-spacing: 0.08em;
+      background: var(--gold); color: var(--black);
+      border: none; cursor: pointer;
+      clip-path: polygon(10px 0%,100% 0%,calc(100% - 10px) 100%,0% 100%);
+      transition: background 0.25s ease, transform 0.2s cubic-bezier(.34,1.56,.64,1);
+    }
+    .login-btn:hover { background: var(--gold-light); transform: translateY(-2px); }
+
+    /* ── ADMIN LAYOUT ── */
+    #admin-app { display: none; min-height: 100vh; }
+
+    /* Top bar */
+    .admin-bar {
+      background: var(--s1); border-bottom: 1px solid rgba(184,148,20,0.15);
+      padding: 16px 32px;
+      display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 100;
+    }
+    .admin-bar-left { display: flex; align-items: center; gap: 20px; }
+    .admin-bar-left img { height: 40px; width: auto; }
+    .admin-bar-label {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.28em;
+      text-transform: uppercase; color: var(--gold);
+      background: rgba(184,148,20,0.1); border: 1px solid rgba(184,148,20,0.25);
+      padding: 4px 12px;
+    }
+    .admin-bar-right { display: flex; align-items: center; gap: 16px; }
+    .logout-btn {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 13px; font-weight: 700; letter-spacing: 0.14em;
+      text-transform: uppercase; color: var(--muted);
+      background: none; border: none; cursor: pointer;
+      transition: color 0.2s ease;
+    }
+    .logout-btn:hover { color: var(--white); }
+
+    /* Main content */
+    .admin-main { display: grid; grid-template-columns: 1fr 360px; min-height: calc(100vh - 73px); }
+
+    /* Calendar section */
+    .cal-section { padding: 40px 40px; border-right: 1px solid rgba(255,255,255,0.06); }
+    .cal-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 32px;
+    }
+    .cal-month-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 42px; letter-spacing: 0.04em;
+    }
+    .cal-month-title span { color: var(--gold); }
+    .cal-nav { display: flex; gap: 8px; }
+    .cal-nav-btn {
+      width: 40px; height: 40px;
+      background: var(--s2); border: 1px solid rgba(255,255,255,0.08);
+      color: var(--white); font-size: 18px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .cal-nav-btn:hover { border-color: var(--gold); background: var(--s3); }
+    .cal-today-btn {
+      padding: 0 16px;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 13px; font-weight: 700; letter-spacing: 0.14em;
+      text-transform: uppercase; color: var(--gold);
+      background: rgba(184,148,20,0.08); border: 1px solid rgba(184,148,20,0.25);
+      cursor: pointer; height: 40px;
+      transition: background 0.2s ease;
+    }
+    .cal-today-btn:hover { background: rgba(184,148,20,0.16); }
+
+    /* Grid */
+    .cal-grid { width: 100%; border-collapse: collapse; }
+    .cal-grid th {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 12px; font-weight: 700; letter-spacing: 0.2em;
+      text-transform: uppercase; color: var(--muted);
+      padding: 8px 12px; text-align: left;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .cal-grid td {
+      vertical-align: top;
+      border: 1px solid rgba(255,255,255,0.04);
+      height: 100px; width: calc(100%/7);
+      padding: 10px 10px 6px;
+      cursor: pointer; position: relative;
+      transition: background 0.15s ease;
+    }
+    .cal-grid td:hover { background: var(--s2); }
+    .cal-grid td.other-month { opacity: 0.25; pointer-events: none; }
+    .cal-grid td.today { background: rgba(184,148,20,0.06); border-color: rgba(184,148,20,0.3); }
+    .cal-grid td.selected { background: rgba(184,148,20,0.1); border-color: var(--gold); }
+    .day-num {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 20px; letter-spacing: 0.04em;
+      color: rgba(255,255,255,0.7);
+      display: block; margin-bottom: 4px;
+    }
+    .today .day-num { color: var(--gold); }
+    .day-jobs { display: flex; flex-direction: column; gap: 2px; }
+    .day-job-pill {
+      font-size: 10px; font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700; letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      border-radius: 2px;
+    }
+    .day-job-pill.status-pending { background: rgba(184,148,20,0.2); color: var(--gold); }
+    .day-job-pill.status-complete { background: rgba(61,186,110,0.15); color: var(--green); }
+
+    /* Sidebar */
+    .admin-sidebar { background: var(--s1); padding: 32px; overflow-y: auto; }
+    .sidebar-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 24px;
+    }
+    .sidebar-date-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 28px; letter-spacing: 0.04em;
+    }
+    .sidebar-date-title span { color: var(--gold); }
+    .add-job-btn {
+      display: flex; align-items: center; gap: 6px;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 13px; font-weight: 800; letter-spacing: 0.14em;
+      text-transform: uppercase; color: var(--black);
+      background: var(--gold); border: none; cursor: pointer;
+      padding: 9px 18px;
+      clip-path: polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);
+      transition: background 0.2s ease, transform 0.2s cubic-bezier(.34,1.56,.64,1);
+    }
+    .add-job-btn:hover { background: var(--gold-light); transform: translateY(-2px); }
+
+    .no-jobs {
+      text-align: center; padding: 40px 20px;
+      color: var(--muted); font-size: 14px; line-height: 1.7;
+    }
+    .no-jobs-icon {
+      font-size: 40px; margin-bottom: 12px; opacity: 0.3;
+      font-family: 'Bebas Neue', sans-serif; color: var(--gold);
+    }
+
+    .job-card {
+      background: var(--s2); border: 1px solid rgba(255,255,255,0.06);
+      padding: 20px; margin-bottom: 12px; position: relative;
+    }
+    .job-card.complete { border-color: rgba(61,186,110,0.2); opacity: 0.65; }
+    .job-card-header {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      margin-bottom: 12px;
+    }
+    .job-service {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 22px; letter-spacing: 0.04em; line-height: 1;
+    }
+    .job-status {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 10px; font-weight: 700; letter-spacing: 0.18em;
+      text-transform: uppercase; padding: 3px 10px; border-radius: 2px;
+    }
+    .job-status.pending { background: rgba(184,148,20,0.15); color: var(--gold); }
+    .job-status.complete { background: rgba(61,186,110,0.15); color: var(--green); }
+    .job-info-row {
+      display: flex; gap: 6px; align-items: baseline;
+      font-size: 13px; color: var(--muted); margin-bottom: 6px;
+    }
+    .job-info-row strong { color: var(--white); font-weight: 500; }
+    .job-actions { display: flex; gap: 8px; margin-top: 16px; }
+    .job-action-btn {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 12px; font-weight: 700; letter-spacing: 0.12em;
+      text-transform: uppercase; padding: 7px 14px;
+      border: 1px solid; cursor: pointer; background: none;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    .btn-complete { border-color: rgba(61,186,110,0.4); color: var(--green); }
+    .btn-complete:hover { background: rgba(61,186,110,0.12); }
+    .btn-delete { border-color: rgba(224,82,82,0.3); color: var(--err); }
+    .btn-delete:hover { background: rgba(224,82,82,0.1); }
+
+    /* Upcoming strip at bottom */
+    .upcoming-section {
+      padding: 0 40px 40px;
+    }
+    .upcoming-title {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 12px; font-weight: 700; letter-spacing: 0.28em;
+      text-transform: uppercase; color: var(--gold);
+      margin-bottom: 16px; margin-top: 32px;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .upcoming-title::after { content: ''; flex: 1; height: 1px; background: rgba(255,255,255,0.06); }
+    .upcoming-list {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px;
+    }
+    .upcoming-card {
+      background: var(--s1); border: 1px solid rgba(255,255,255,0.06);
+      padding: 16px; cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .upcoming-card:hover { border-color: rgba(184,148,20,0.3); background: var(--s2); }
+    .upcoming-date {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.18em;
+      text-transform: uppercase; color: var(--gold); margin-bottom: 6px;
+    }
+    .upcoming-name {
+      font-weight: 500; font-size: 14px; margin-bottom: 4px;
+    }
+    .upcoming-svc {
+      font-size: 12px; color: var(--muted);
+    }
+
+    /* ── MODAL ── */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+      backdrop-filter: blur(8px); z-index: 500;
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+    .modal-overlay.show { opacity: 1; pointer-events: all; }
+    .modal {
+      background: var(--s1); border: 1px solid rgba(184,148,20,0.2);
+      padding: 40px; width: 100%; max-width: 480px;
+      position: relative;
+      transform: translateY(24px) scale(0.97);
+      transition: transform 0.35s cubic-bezier(.34,1.56,.64,1), opacity 0.3s ease;
+      opacity: 0;
+    }
+    .modal-overlay.show .modal { transform: none; opacity: 1; }
+    .modal::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    }
+    .modal-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 32px; letter-spacing: 0.04em; margin-bottom: 28px;
+    }
+    .modal-title span { color: var(--gold); }
+    .modal-close {
+      position: absolute; top: 16px; right: 16px;
+      background: none; border: none; cursor: pointer;
+      color: var(--muted); font-size: 22px; line-height: 1;
+      transition: color 0.2s ease;
+    }
+    .modal-close:hover { color: var(--white); }
+    .m-field { display: flex; flex-direction: column; gap: 7px; margin-bottom: 16px; }
+    .m-field label {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.22em;
+      text-transform: uppercase; color: var(--muted);
+    }
+    .m-field input,
+    .m-field select {
+      background: var(--s2); border: 1.5px solid rgba(255,255,255,0.08);
+      color: var(--white); font-family: 'Inter', sans-serif;
+      font-size: 14px; padding: 12px 14px; outline: none;
+      transition: border-color 0.25s ease; appearance: none;
+    }
+    .m-field input:focus,
+    .m-field select:focus { border-color: var(--gold); }
+    .m-field select option { background: var(--s2); }
+    .m-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .modal-actions { display: flex; gap: 12px; margin-top: 24px; }
+    .m-btn-primary {
+      flex: 1; padding: 14px;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 20px; letter-spacing: 0.06em;
+      background: var(--gold); color: var(--black);
+      border: none; cursor: pointer;
+      clip-path: polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);
+      transition: background 0.2s ease, transform 0.2s cubic-bezier(.34,1.56,.64,1);
+    }
+    .m-btn-primary:hover { background: var(--gold-light); transform: translateY(-2px); }
+    .m-btn-cancel {
+      padding: 14px 24px;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 14px; font-weight: 700; letter-spacing: 0.14em;
+      text-transform: uppercase; color: var(--muted);
+      background: none; border: 1px solid rgba(255,255,255,0.1); cursor: pointer;
+      transition: border-color 0.2s ease, color 0.2s ease;
+    }
+    .m-btn-cancel:hover { border-color: rgba(255,255,255,0.3); color: var(--white); }
+
+    @media (max-width: 1000px) {
+      .admin-main { grid-template-columns: 1fr; }
+      .admin-sidebar { border-top: 1px solid rgba(255,255,255,0.06); }
+    }
+    @media (max-width: 600px) {
+      .cal-section { padding: 24px 16px; }
+      .admin-sidebar { padding: 24px 16px; }
+      .upcoming-section { padding: 0 16px 32px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">
+      <img src="Brand_assets/North_shore__1__copy-removebg-preview.png" alt="North Shore Detailing">
+    </div>
+    <div class="login-title">ADMIN LOGIN</div>
+    <div class="login-sub">North Shore Detailing — Staff Portal</div>
+    <div class="login-field">
+      <label>Username</label>
+      <input type="text" id="login-user" placeholder="admin" autocomplete="username">
+    </div>
+    <div class="login-field">
+      <label>Password</label>
+      <input type="password" id="login-pass" placeholder="••••••••" autocomplete="current-password">
+    </div>
+    <div class="login-err" id="login-err">Incorrect username or password.</div>
+    <button class="login-btn" onclick="doLogin()">Sign In</button>
+  </div>
+</div>
+
+<!-- ADMIN APP -->
+<div id="admin-app">
+
+  <!-- TOP BAR -->
+  <div class="admin-bar">
+    <div class="admin-bar-left">
+      <img src="Brand_assets/North_shore__1__copy-removebg-preview.png" alt="North Shore Detailing" style="height:38px;width:auto;">
+      <div class="admin-bar-label">Admin Portal</div>
+    </div>
+    <div class="admin-bar-right">
+      <span style="font-size:13px;color:var(--muted);" id="bar-today-label"></span>
+      <button class="logout-btn" onclick="doLogout()">Sign Out</button>
+    </div>
+  </div>
+
+  <!-- CALENDAR + SIDEBAR -->
+  <div class="admin-main">
+
+    <!-- CALENDAR -->
+    <div>
+      <div class="cal-section">
+        <div class="cal-header">
+          <div class="cal-month-title" id="cal-month-title">JANUARY <span>2025</span></div>
+          <div class="cal-nav">
+            <button class="cal-today-btn" onclick="goToday()">Today</button>
+            <button class="cal-nav-btn" onclick="changeMonth(-1)">&#8249;</button>
+            <button class="cal-nav-btn" onclick="changeMonth(1)">&#8250;</button>
+          </div>
+        </div>
+        <table class="cal-grid" id="cal-grid">
+          <thead>
+            <tr>
+              <th>Sun</th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th>
+            </tr>
+          </thead>
+          <tbody id="cal-body"></tbody>
+        </table>
+      </div>
+
+      <!-- UPCOMING STRIP -->
+      <div class="upcoming-section">
+        <div class="upcoming-title">Upcoming Jobs</div>
+        <div class="upcoming-list" id="upcoming-list"></div>
+      </div>
+    </div>
+
+    <!-- SIDEBAR -->
+    <div class="admin-sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-date-title" id="sidebar-date-title">SELECT A <span>DATE</span></div>
+        <button class="add-job-btn" id="add-job-btn" onclick="openModal()" style="display:none;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Add Job
+        </button>
+      </div>
+      <div id="jobs-list">
+        <div class="no-jobs">
+          <div class="no-jobs-icon">CAL</div>
+          Click any date on the calendar to view or add jobs for that day.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD JOB MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-title">ADD <span>JOB</span></div>
+    <div class="m-row">
+      <div class="m-field">
+        <label>Customer First Name *</label>
+        <input type="text" id="m-fname" placeholder="John">
+      </div>
+      <div class="m-field">
+        <label>Last Name *</label>
+        <input type="text" id="m-lname" placeholder="Smith">
+      </div>
+    </div>
+    <div class="m-field">
+      <label>Phone</label>
+      <input type="tel" id="m-phone" placeholder="(123) 456-7890">
+    </div>
+    <div class="m-row">
+      <div class="m-field">
+        <label>Service *</label>
+        <select id="m-service">
+          <option value="Interior">Interior Detail — $180+</option>
+          <option value="Exterior">Exterior Detail — $120+</option>
+          <option value="Complete">Complete Detail — $250+</option>
+          <option value="Wax">Wax Protection — $80+</option>
+          <option value="Maintenance Plan">Maintenance Plan — $150/mo</option>
+        </select>
+      </div>
+      <div class="m-field">
+        <label>Time *</label>
+        <select id="m-time">
+          <option>8:00 AM</option>
+          <option>9:00 AM</option>
+          <option>10:00 AM</option>
+          <option>11:00 AM</option>
+          <option>1:00 PM</option>
+          <option>2:00 PM</option>
+          <option>3:00 PM</option>
+        </select>
+      </div>
+    </div>
+    <div class="m-field">
+      <label>Vehicle (Year, Make, Model)</label>
+      <input type="text" id="m-vehicle" placeholder="2022 BMW 3 Series">
+    </div>
+    <div class="m-field">
+      <label>Notes</label>
+      <input type="text" id="m-notes" placeholder="Any special instructions...">
+    </div>
+    <div class="modal-actions">
+      <button class="m-btn-primary" onclick="saveJob()">Save Job</button>
+      <button class="m-btn-cancel" onclick="closeModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ── AUTH ──
+  const ADMIN_USER = 'admin';
+  const ADMIN_PASS = 'northshore';
+
+  function doLogin() {
+    const u = document.getElementById('login-user').value.trim();
+    const p = document.getElementById('login-pass').value;
+    if (u === ADMIN_USER && p === ADMIN_PASS) {
+      document.getElementById('login-screen').style.display = 'none';
+      document.getElementById('admin-app').style.display = 'block';
+      sessionStorage.setItem('ns-admin', '1');
+      init();
+    } else {
+      document.getElementById('login-err').style.display = 'block';
+    }
+  }
+  document.getElementById('login-pass').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+  document.getElementById('login-user').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+
+  function doLogout() {
+    sessionStorage.removeItem('ns-admin');
+    document.getElementById('login-screen').style.display = 'flex';
+    document.getElementById('admin-app').style.display = 'none';
+    document.getElementById('login-user').value = '';
+    document.getElementById('login-pass').value = '';
+    document.getElementById('login-err').style.display = 'none';
+  }
+
+  if (sessionStorage.getItem('ns-admin') === '1') {
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('admin-app').style.display = 'block';
+    init();
+  }
+
+  // ── STATE ──
+  let today = new Date();
+  today.setHours(0,0,0,0);
+  let viewMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+  let selectedDate = null;
+  let jobs = JSON.parse(localStorage.getItem('ns-jobs') || '[]');
+
+  function saveJobs() { localStorage.setItem('ns-jobs', JSON.stringify(jobs)); }
+
+  const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const SHORT_MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+  function dateKey(d) {
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  }
+  function keyToDate(k) {
+    const [y,m,d] = k.split('-').map(Number);
+    return new Date(y, m-1, d);
+  }
+  function fmtDate(d) {
+    return DAYS[d.getDay()] + ', ' + SHORT_MONTHS[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear();
+  }
+
+  function init() {
+    const now = new Date();
+    document.getElementById('bar-today-label').textContent = fmtDate(now);
+    renderCalendar();
+    renderUpcoming();
+  }
+
+  // ── CALENDAR ──
+  function renderCalendar() {
+    const yr = viewMonth.getFullYear();
+    const mo = viewMonth.getMonth();
+    document.getElementById('cal-month-title').innerHTML =
+      MONTHS[mo].toUpperCase() + ' <span>' + yr + '</span>';
+
+    const first = new Date(yr, mo, 1);
+    const last  = new Date(yr, mo + 1, 0);
+    const startDay = first.getDay();
+
+    const tbody = document.getElementById('cal-body');
+    tbody.innerHTML = '';
+
+    let cells = [];
+    for (let i = 0; i < startDay; i++) {
+      const d = new Date(yr, mo, 1 - (startDay - i));
+      cells.push({ date: d, other: true });
+    }
+    for (let d = 1; d <= last.getDate(); d++) {
+      cells.push({ date: new Date(yr, mo, d), other: false });
+    }
+    while (cells.length % 7 !== 0) {
+      const last = cells[cells.length - 1].date;
+      cells.push({ date: new Date(last.getFullYear(), last.getMonth(), last.getDate() + 1), other: true });
+    }
+
+    for (let r = 0; r < cells.length / 7; r++) {
+      const tr = document.createElement('tr');
+      for (let c = 0; c < 7; c++) {
+        const { date, other } = cells[r * 7 + c];
+        const key = dateKey(date);
+        const td = document.createElement('td');
+        if (other) td.classList.add('other-month');
+        if (dateKey(date) === dateKey(today)) td.classList.add('today');
+        if (selectedDate && key === dateKey(selectedDate)) td.classList.add('selected');
+
+        const dayNum = document.createElement('span');
+        dayNum.className = 'day-num';
+        dayNum.textContent = date.getDate();
+        td.appendChild(dayNum);
+
+        const dayJobsDiv = document.createElement('div');
+        dayJobsDiv.className = 'day-jobs';
+        const dayJobs = jobs.filter(j => j.date === key);
+        dayJobs.slice(0,3).forEach(j => {
+          const pill = document.createElement('div');
+          pill.className = 'day-job-pill status-' + j.status;
+          pill.textContent = j.time.split(' ')[0] + ' ' + j.service.split(' ')[0];
+          dayJobsDiv.appendChild(pill);
+        });
+        if (dayJobs.length > 3) {
+          const more = document.createElement('div');
+          more.style.cssText = 'font-size:10px;color:var(--muted);padding:2px 6px;';
+          more.textContent = '+' + (dayJobs.length - 3) + ' more';
+          dayJobsDiv.appendChild(more);
+        }
+        td.appendChild(dayJobsDiv);
+
+        td.addEventListener('click', () => selectDate(date));
+        tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    }
+  }
+
+  function selectDate(date) {
+    selectedDate = date;
+    renderCalendar();
+    renderSidebar();
+    document.getElementById('add-job-btn').style.display = 'flex';
+  }
+
+  function changeMonth(dir) {
+    viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() + dir, 1);
+    renderCalendar();
+  }
+
+  function goToday() {
+    viewMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+    selectDate(new Date(today));
+  }
+
+  // ── SIDEBAR ──
+  function renderSidebar() {
+    if (!selectedDate) return;
+    const key = dateKey(selectedDate);
+    const isToday = key === dateKey(today);
+    document.getElementById('sidebar-date-title').innerHTML =
+      (isToday ? 'TODAY — ' : '') + SHORT_MONTHS[selectedDate.getMonth()].toUpperCase() + ' <span>' + selectedDate.getDate() + '</span>';
+
+    const dayJobs = jobs.filter(j => j.date === key).sort((a,b) => a.time > b.time ? 1 : -1);
+    const container = document.getElementById('jobs-list');
+    container.innerHTML = '';
+
+    if (dayJobs.length === 0) {
+      container.innerHTML = '<div class="no-jobs"><div class="no-jobs-icon">0</div>No jobs scheduled.<br>Click "+ Add Job" to book one.</div>';
+      return;
+    }
+
+    dayJobs.forEach(job => {
+      const card = document.createElement('div');
+      card.className = 'job-card' + (job.status === 'complete' ? ' complete' : '');
+      card.innerHTML = `
+        <div class="job-card-header">
+          <div class="job-service">${job.service}</div>
+          <div class="job-status ${job.status}">${job.status}</div>
+        </div>
+        <div class="job-info-row"><strong>${job.fname} ${job.lname}</strong></div>
+        <div class="job-info-row">Time: <strong>${job.time}</strong></div>
+        ${job.vehicle ? '<div class="job-info-row">Vehicle: <strong>' + job.vehicle + '</strong></div>' : ''}
+        ${job.phone ? '<div class="job-info-row">Phone: <strong>' + job.phone + '</strong></div>' : ''}
+        ${job.notes ? '<div class="job-info-row">Notes: <strong>' + job.notes + '</strong></div>' : ''}
+        <div class="job-actions">
+          ${job.status === 'pending' ? '<button class="job-action-btn btn-complete" onclick="markComplete(\'' + job.id + '\')">Mark Complete</button>' : ''}
+          <button class="job-action-btn btn-delete" onclick="deleteJob('${job.id}')">Delete</button>
+        </div>
+      `;
+      container.appendChild(card);
+    });
+  }
+
+  function markComplete(id) {
+    const job = jobs.find(j => j.id === id);
+    if (job) { job.status = 'complete'; saveJobs(); renderSidebar(); renderCalendar(); renderUpcoming(); }
+  }
+
+  function deleteJob(id) {
+    if (!confirm('Delete this job?')) return;
+    jobs = jobs.filter(j => j.id !== id);
+    saveJobs(); renderSidebar(); renderCalendar(); renderUpcoming();
+  }
+
+  // ── UPCOMING ──
+  function renderUpcoming() {
+    const todayKey = dateKey(today);
+    const upcoming = jobs
+      .filter(j => j.date >= todayKey && j.status === 'pending')
+      .sort((a,b) => a.date > b.date ? 1 : a.date < b.date ? -1 : a.time > b.time ? 1 : -1)
+      .slice(0, 12);
+
+    const list = document.getElementById('upcoming-list');
+    list.innerHTML = '';
+
+    if (upcoming.length === 0) {
+      list.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:16px 0;">No upcoming jobs scheduled.</div>';
+      return;
+    }
+
+    upcoming.forEach(job => {
+      const d = keyToDate(job.date);
+      const card = document.createElement('div');
+      card.className = 'upcoming-card';
+      card.innerHTML = `
+        <div class="upcoming-date">${fmtDate(d)}</div>
+        <div class="upcoming-name">${job.fname} ${job.lname}</div>
+        <div class="upcoming-svc">${job.service} · ${job.time}</div>
+      `;
+      card.addEventListener('click', () => {
+        viewMonth = new Date(d.getFullYear(), d.getMonth(), 1);
+        selectDate(d);
+        renderCalendar();
+      });
+      list.appendChild(card);
+    });
+  }
+
+  // ── MODAL ──
+  function openModal() {
+    if (!selectedDate) return;
+    document.getElementById('modal').classList.add('show');
+    document.getElementById('m-fname').focus();
+  }
+
+  function closeModal() {
+    document.getElementById('modal').classList.remove('show');
+    ['m-fname','m-lname','m-phone','m-vehicle','m-notes'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('m-service').value = 'Interior';
+    document.getElementById('m-time').value = '8:00 AM';
+  }
+
+  document.getElementById('modal').addEventListener('click', e => {
+    if (e.target === document.getElementById('modal')) closeModal();
+  });
+
+  function saveJob() {
+    const fname = document.getElementById('m-fname').value.trim();
+    const lname = document.getElementById('m-lname').value.trim();
+    const service = document.getElementById('m-service').value;
+    const time = document.getElementById('m-time').value;
+    if (!fname || !lname) { alert('Please enter the customer name.'); return; }
+    const job = {
+      id: 'j' + Date.now(),
+      date: dateKey(selectedDate),
+      fname, lname,
+      phone: document.getElementById('m-phone').value.trim(),
+      service, time,
+      vehicle: document.getElementById('m-vehicle').value.trim(),
+      notes: document.getElementById('m-notes').value.trim(),
+      status: 'pending'
+    };
+    jobs.push(job);
+    saveJobs();
+    closeModal();
+    renderSidebar();
+    renderCalendar();
+    renderUpcoming();
+  }
+</script>
+</body>
+</html>
